@@ -3,32 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>VOID: 120 DECISIONES ÚNICAS</title>
+<title>VOID: 120 ETAPAS</title>
 <style>
-  html, body { margin: 0; padding: 0; background: #000; color: #500; font-family: 'Courier New', monospace; height: 100%; overflow: hidden; }
-  #start { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; z-index: 100; background: #000; cursor: pointer; color: #f00; text-align: center; }
-  #game { padding: 20px; font-size: 14px; line-height: 1.3; position: relative; z-index: 10; max-width: 500px; margin: auto; height: 100%; display: flex; flex-direction: column; justify-content: center; }
-  #hud { position: fixed; top: 10px; width: 100%; display: flex; justify-content: space-between; padding: 0 15px; font-size: 10px; color: #0f0; z-index: 80; opacity: 0.6; pointer-events: none; }
-  .choice { margin-top: 8px; padding: 10px; border: 1px solid #300; text-align: center; cursor: pointer; color: #888; background: rgba(10,0,0,0.9); }
+  html, body { margin: 0; padding: 0; background: #000; color: #600; font-family: 'Courier New', monospace; height: 100%; overflow: hidden; }
+  #start { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; z-index: 100; background: #000; cursor: pointer; color: #f00; text-align: center; border: none; }
+  #game { padding: 25px; font-size: 15px; line-height: 1.4; position: relative; z-index: 10; max-width: 500px; margin: auto; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+  #hud { position: fixed; top: 10px; width: 100%; display: flex; justify-content: space-between; padding: 0 15px; font-size: 11px; color: #0f0; z-index: 80; opacity: 0.6; }
+  .choice { margin-top: 10px; padding: 12px; border: 1px solid #300; text-align: center; cursor: pointer; color: #888; background: rgba(10,0,0,0.9); transition: 0.1s; }
   .choice:hover { background: #500; color: #fff; border-color: #f00; }
-  #entity { position: fixed; inset: 0; z-index: 5; opacity: 0; background-position: center bottom; background-repeat: no-repeat; background-size: contain; pointer-events: none; }
+  #entity { position: fixed; inset: 0; z-index: 5; opacity: 0; background-position: center bottom; background-repeat: no-repeat; background-size: contain; pointer-events: none; filter: grayscale(100%) contrast(150%); }
   
-  @keyframes terror-shudder {
-    0% { transform: scale(1); filter: contrast(100%) grayscale(100%); }
-    50% { transform: scale(1.2) translate(10px, 5px); filter: contrast(300%) grayscale(100%); }
-    100% { transform: scale(1.1); }
+  @keyframes extreme-distort {
+    0% { transform: scale(1) translate(0,0); filter: brightness(1) contrast(1); }
+    50% { transform: scale(1.2) translate(10px, -10px); filter: brightness(1.5) contrast(300%); }
+    100% { transform: scale(1.1) translate(-5px, 5px); }
   }
-  .active-horror { animation: terror-shudder 0.07s infinite; opacity: 1 !important; }
+  .active-horror { animation: extreme-distort 0.08s infinite; opacity: 1 !important; }
 </style>
 </head>
 <body>
 
 <div id="hud">
-  <div id="dox-data">IP: RASTREANDO...</div>
-  <div id="level-count">NIVEL: 1/30</div>
+  <div id="dox-data">IP: TRACING...</div>
+  <div id="level-count">LVL: 1/30 - STEP: 1/4</div>
 </div>
 
-<div id="start">BLOQUEO DE SEGURIDAD NIVEL 30.<br>[ TOCA PARA FORZAR ENTRADA ]</div>
+<div id="start">RASTREO DE HARDWARE DETECTADO.<br>[ TOCA PARA FORZAR ACCESO ]</div>
 <div id="game"></div>
 <div id="entity"></div>
 
@@ -42,38 +42,37 @@ const doxDisp = document.getElementById("dox-data");
 const lvlDisp = document.getElementById("level-count");
 const scream = document.getElementById("scream");
 
-let currentLvl = 1;
-let currentQ = 1;
-let totalQs = 0;
+let lvl = 1;
+let step = 1;
 
-const creatureSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="black"/><g opacity="0.9"><ellipse cx="200" cy="145" rx="38" ry="52" fill="#999"/><circle cx="178" cy="135" r="9" fill="white"/><circle cx="222" cy="135" r="9" fill="white"/><path d="M160 170 Q80 210 70 380 M240 170 Q320 210 330 380" stroke="#333" stroke-width="25" fill="none"/></g></svg>`;
+const creatureSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="black"/><path d="M120 380 L200 180 L280 380" stroke="#222" stroke-width="30" fill="none"/><ellipse cx="200" cy="145" rx="38" ry="52" fill="#aaa"/><circle cx="178" cy="135" r="9" fill="white"/><circle cx="222" cy="135" r="9" fill="white"/><path d="M185 185 Q200 200 215 185" stroke="#000" stroke-width="3" fill="none"/></svg>`;
 
-// --- BASE DE DATOS DE PREGUNTAS (Resumen de la estructura masiva) ---
-const niveles = {
-  1: [
-    "¿Escuchaste ese crujido detrás de la puerta?",
-    "¿Sientes cómo el aire de tu habitación se ha vuelto pesado?",
-    "¿Notaste que el brillo de tu pantalla acaba de bajar solo?",
-    "¿Sabes que no hay nadie más despierto en tu calle?"
-  ],
-  2: [
-    "Un proceso llamado 'HUMANOIDE.EXE' se ha iniciado. ¿Intentas cerrarlo?",
-    "Tu cámara web se ha activado por un milisegundo. ¿Viste el destello?",
-    "Hay un rastro de humedad en el suelo. ¿Lo sigues?",
-    "La criatura pálida está bajo tu silla. ¿Sientes sus dedos en tus tobillos?"
-  ],
-  3: [
-    "¿Por qué tu dirección IP apunta ahora a un cementerio cercano?",
-    "El ventilador de tu PC suena como un grito ahogado. ¿Lo oyes?",
-    "Apareció un archivo en tu escritorio: 'ESTOY_DETRAS.jpg'. ¿Lo abres?",
-    "¿Sientes su aliento frío en tu nuca derecha?"
-  ],
-  // ... (Aquí se repite la lógica hasta el nivel 30)
-};
+// --- GENERADOR DE CONTENIDO ÚNICO ---
+const situaciones = [
+  "Un susurro sale de tus altavoces aunque el volumen está en cero.",
+  "La luz de tu habitación parece absorberse hacia las esquinas.",
+  "Un archivo llamado 'LOCALIZACION.TXT' se abre solo en tu pantalla.",
+  "Escuchas garras rasgando el reverso de tu monitor.",
+  "Tu dirección IP ha sido publicada en un foro de la Deep Web.",
+  "Ves el reflejo de una mano pálida sobre tu hombro en el cristal.",
+  "El ventilador del sistema está expulsando un olor a carne vieja.",
+  "Sientes que el suelo bajo tus pies se ha vuelto blando y orgánico.",
+  "La cámara frontal ha detectado un rostro: no es el tuyo.",
+  "Un mensaje del sistema dice: 'PUEDO VER TU HABITACIÓN'."
+];
+
+const respuestas = [
+  ["Revisar cables", "Bloquear cámara", "Desconectar audio", "Gritar"],
+  ["Mirar bajo la mesa", "Encender linterna", "Correr a la puerta", "Rezar"],
+  ["Formatear disco", "Llamar a emergencias", "Cerrar los ojos", "Atacar al aire"],
+  ["Pedir perdón", "Aceptar el hackeo", "Rastrear de vuelta", "Esconderse"],
+  ["Tirar el dispositivo", "Mantener silencio", "Preguntar: ¿Quién eres?", "Llorar"]
+];
 
 function updateHUD() {
-  doxDisp.innerHTML = `CONN: ${Math.floor(Math.random()*255)}.${currentLvl}.${currentQ}.X | STATUS: PELIGRO`;
-  lvlDisp.innerHTML = `NIVEL: ${currentLvl}/30 | Q: ${currentQ}/4`;
+  const ip = `187.${lvl}.${step}.${Math.floor(Math.random()*255)}`;
+  doxDisp.innerHTML = `CONN_ESTABLISHED: ${ip} | PORT: 666`;
+  lvlDisp.innerHTML = `LVL: ${lvl}/30 - STEP: ${step}/4`;
 }
 
 function type(t, cb) {
@@ -83,55 +82,42 @@ function type(t, cb) {
 
 function choice(opts) {
   let c = document.createElement("div");
-  opts.forEach(o => {
-    let d = document.createElement("div"); d.className = "choice"; d.textContent = o.txt;
-    d.onclick = () => { c.remove(); o.fn(); }; c.appendChild(d);
+  opts.forEach((txt, idx) => {
+    let d = document.createElement("div"); d.className = "choice"; d.textContent = txt;
+    d.onclick = () => { c.remove(); nextStep(); }; c.appendChild(d);
   });
   game.appendChild(c);
 }
 
 function engine() {
+  if (lvl > 30) { final(); return; }
   updateHUD();
   
-  if (currentLvl > 30) {
-    final();
-    return;
-  }
+  // Aumento de visibilidad de la criatura pálida
+  entity.style.opacity = (lvl * 0.03);
 
-  // Generar preguntas dinámicamente si no están en el diccionario
-  let qText = (niveles[currentLvl] && niveles[currentLvl][currentQ-1]) 
-              ? niveles[currentLvl][currentQ-1] 
-              : `Nivel ${currentLvl} - Fase ${currentQ}: La criatura se acerca más. ¿Puedes sentirla?`;
+  let sIdx = (lvl + step) % situaciones.length;
+  let rIdx = (lvl * step) % respuestas.length;
 
-  // Aparece el monstruo poco a poco
-  entity.style.opacity = (currentLvl * 0.03);
-
-  type(qText, () => {
-    choice([
-      { txt: "Sí, lo siento", fn: nextStep },
-      { txt: "No, déjame en paz", fn: nextStep },
-      { txt: "Mirar a la oscuridad", fn: nextStep },
-      { txt: "Cerrar el sistema", fn: nextStep }
-    ]);
+  type(`[Nivel ${lvl} | Fase ${step}] ${situaciones[sIdx]}`, () => {
+    choice(respuestas[rIdx]);
   });
 }
 
 function nextStep() {
-  currentQ++;
-  if (currentQ > 4) {
-    currentQ = 1;
-    currentLvl++;
-  }
+  step++;
+  if (step > 4) { step = 1; lvl++; }
   engine();
 }
 
 function final() {
-  type("LOS 30 NIVELES HAN SIDO SUPERADOS. EL RASTREO FÍSICO HA TERMINADO. MIRA HACIA ATRÁS.", () => {
+  type("LOS 30 NIVELES HAN SIDO COMPLETADOS. EL HACKEO ES TOTAL. YA ESTOY DENTRO.", () => {
     setTimeout(() => {
       scream.play();
       document.body.classList.add("active-horror");
-      if(navigator.vibrate) navigator.vibrate([2000, 100, 2000]);
-      game.innerHTML = "<h1 style='color:white;text-align:center;'>UBICACIÓN ENCONTRADA</h1>";
+      entity.style.opacity = "1";
+      if(navigator.vibrate) navigator.vibrate([1500, 200, 1500]);
+      game.innerHTML = "<h1 style='color:white;text-align:center;'>UBICACIÓN COMPROMETIDA</h1><p style='color:red;text-align:center;'>MIRA A TU DERECHA.</p>";
     }, 2000);
   });
 }
